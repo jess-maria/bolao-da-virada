@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "wrangler pages dev --port 5210",
-    "deploy": "wrangler pages deploy --project-name bolao-familia"
+    "deploy": "wrangler pages deploy --project-name bolao-da-virada"
   },
   "devDependencies": {
     "wrangler": "4.176.1"

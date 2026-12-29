@@ -41,12 +41,12 @@ Arquivos:
    `database_id` para o `wrangler.jsonc` (no Drive e no PC), commit e push.
 4. No painel do Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**
    → entrar com o GitHub **jess-maria** → escolher `bolao-da-virada`.
-   Nome do projeto: `bolao-familia`.
+   Nome do projeto: `bolao-da-virada` (vira o endereço do site).
    - Build command: deixar vazio. Build output directory: `public`.
 5. Em **Settings → Variables and Secrets** do projeto: criar o segredo
    `CONVITE` com um código difícil de adivinhar (ex.: `natal-chemin-7342`).
    Depois **Deployments → Retry deployment** para valer.
-6. Abrir `https://bolao-familia.pages.dev/?convite=<o código>` e fazer **o seu**
+6. Abrir `https://bolao-da-virada.pages.dev/?convite=<o código>` e fazer **o seu**
    cadastro primeiro (vira quem organiza). Depois usar "Convidar pelo WhatsApp".
 
 ## Publicar uma mudança

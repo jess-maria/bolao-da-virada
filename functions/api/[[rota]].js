@@ -2,7 +2,7 @@
 // Cada pessoa se cadastra sozinha (nome completo, telefone e senha).
 // Para se cadastrar é preciso o código do convite (vem dentro do link enviado no grupo).
 // A PRIMEIRA pessoa cadastrada vira quem organiza; ela pode passar a organização para outras.
-// Segredo (fora do código):  npx wrangler pages secret put CONVITE --project-name bolao-familia
+// Segredo (fora do código):  npx wrangler pages secret put CONVITE --project-name bolao-da-virada
 
 const PADRAO = {
   titulo: "Bolão da Família", dataSorteio: "2026-12-31", valorCota: 0, valorJogo: 504,
