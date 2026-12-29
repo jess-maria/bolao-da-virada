@@ -1,0 +1,11 @@
+{
+  "name": "bolao-familia",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev --port 5210",
+    "deploy": "wrangler pages deploy --project-name bolao-familia"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.1"
+  }
+}

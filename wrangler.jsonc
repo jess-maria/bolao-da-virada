@@ -1,0 +1,15 @@
+// Bolão da Família no Cloudflare Pages (ver LEIA-ME.md).
+// Senhas ficam fora deste arquivo (wrangler pages secret put).
+{
+  "name": "bolao-familia",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-11-16",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bolao-familia",
+      // Trocar pelo id que aparece em:  npx wrangler d1 create bolao-familia
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
