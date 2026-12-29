@@ -18,8 +18,16 @@ Ninguém precisa criar conta para ninguém.
 
 Arquivos:
 - `public/index.html`: a página.
-- `functions/api/[[rota]].js`: o servidor (Cloudflare Pages Functions).
+- `src/index.js` e `src/api.js`: o servidor (Cloudflare Worker).
 - Banco: Cloudflare D1 `bolao-familia` (tabelas criadas sozinhas no primeiro acesso).
+
+## No ar
+
+- **Endereço:** https://bolao-da-virada.k95y2n4956-a9f.workers.dev
+- Cloudflare: conta **pessoal** da Jessica (a mesma do GitHub), Worker `bolao-da-virada`,
+  ligado ao GitHub **jess-maria/bolao-da-virada** (privado). **Nunca** usar as contas da HFC.
+- O código do convite é o segredo `CONVITE` do Worker. Quem organiza vê o código e o
+  link prontos em "Organização do bolão". Para trocar: `npx wrangler secret put CONVITE`.
 
 ## Onde fica cada coisa
 
@@ -29,27 +37,11 @@ Arquivos:
 - Teste no PC: `npm install` e `npm run dev` → http://localhost:5210
   (launch.json `bolao-familia`). Abrir `http://localhost:5210/?convite=teste123`.
 
-## Publicar pelo GitHub (primeira vez)
-
-1. Repositório: **github.com/jess-maria/bolao-da-virada** (privado, na conta
-   pessoal da Jessica; **não** usar a conta da HFC).
-2. Na pasta do PC (já feito neste PC):
-   `git remote add origin https://jess-maria@github.com/jess-maria/bolao-da-virada.git`
-   e `git push -u origin main`. O `jess-maria@` no endereço faz o Windows
-   pedir/usar o login da conta pessoal, e não o da HFC.
-3. Criar o banco: `npx wrangler d1 create bolao-familia` → copiar o
-   `database_id` para o `wrangler.jsonc` (no Drive e no PC), commit e push.
-4. No painel do Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**
-   → entrar com o GitHub **jess-maria** → escolher `bolao-da-virada`.
-   Nome do projeto: `bolao-da-virada` (vira o endereço do site).
-   - Build command: deixar vazio. Build output directory: `public`.
-5. Em **Settings → Variables and Secrets** do projeto: criar o segredo
-   `CONVITE` com um código difícil de adivinhar (ex.: `natal-chemin-7342`).
-   Depois **Deployments → Retry deployment** para valer.
-6. Abrir `https://bolao-da-virada.pages.dev/?convite=<o código>` e fazer **o seu**
-   cadastro primeiro (vira quem organiza). Depois usar "Convidar pelo WhatsApp".
-
 ## Publicar uma mudança
 
 Mudar no Drive → robocopy para o PC → `git add -A`, `git commit`, `git push`.
-O Cloudflare publica sozinho em 1 ou 2 minutos.
+O Cloudflare publica sozinho em menos de 1 minuto.
+
+Num PC novo: `git clone https://jess-maria@github.com/jess-maria/bolao-da-virada.git`
+(o `jess-maria@` faz o Windows pedir o login da conta pessoal, não o da HFC) e
+`npx wrangler login` com a conta pessoal do Cloudflare.
