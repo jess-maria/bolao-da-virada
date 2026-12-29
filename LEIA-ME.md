@@ -31,15 +31,17 @@ Arquivos:
 
 ## Publicar pelo GitHub (primeira vez)
 
-1. No github.com: **New repository** → nome `bolao-familia` → **Private** →
-   sem README → Create.
-2. Na pasta do PC:
-   `git remote add origin https://github.com/<seu-usuario>/bolao-familia.git`
-   e `git push -u origin main`.
+1. Repositório: **github.com/jess-maria/bolao-da-virada** (privado, na conta
+   pessoal da Jessica; **não** usar a conta da HFC).
+2. Na pasta do PC (já feito neste PC):
+   `git remote add origin https://jess-maria@github.com/jess-maria/bolao-da-virada.git`
+   e `git push -u origin main`. O `jess-maria@` no endereço faz o Windows
+   pedir/usar o login da conta pessoal, e não o da HFC.
 3. Criar o banco: `npx wrangler d1 create bolao-familia` → copiar o
    `database_id` para o `wrangler.jsonc` (no Drive e no PC), commit e push.
 4. No painel do Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**
-   → escolher o repositório `bolao-familia`.
+   → entrar com o GitHub **jess-maria** → escolher `bolao-da-virada`.
+   Nome do projeto: `bolao-familia`.
    - Build command: deixar vazio. Build output directory: `public`.
 5. Em **Settings → Variables and Secrets** do projeto: criar o segredo
    `CONVITE` com um código difícil de adivinhar (ex.: `natal-chemin-7342`).

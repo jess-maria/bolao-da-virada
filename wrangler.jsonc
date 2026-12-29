@@ -8,8 +8,8 @@
     {
       "binding": "DB",
       "database_name": "bolao-familia",
-      // Trocar pelo id que aparece em:  npx wrangler d1 create bolao-familia
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      // Banco criado em 29/12/2026 na conta pessoal do Cloudflare.
+      "database_id": "74196799-4048-452d-838b-521f2878fade"
     }
   ]
 }
