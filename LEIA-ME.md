@@ -10,6 +10,12 @@ Ninguém precisa criar conta para ninguém.
   para quem esqueceu, passar a organização para outra pessoa, colocar quem não
   usa celular (só o nome), registrar jogos, enviar a foto do comprovante e
   lançar o resultado e o prêmio.
+- Jogos de 6 a 20 números, agrupados pelo bolão da lotérica de onde vieram (com o valor
+  pago). Os 48 jogos dos 17 comprovantes de 29 e 30/12/2026 (11 bolões, R$ 2.959,50)
+  foram gravados direto no banco.
+- Cada pessoa vê um Pix copia e cola com o valor das suas cotas (aparece quando o valor
+  da cota e a chave Pix estão preenchidos em "Organização do bolão"). A cobrança pelo
+  WhatsApp também leva o código.
 - O botão "Convidar pelo WhatsApp" (em Organização do bolão) monta a mensagem
   com o link que já traz o código do convite. Sem esse código ninguém de fora
   consegue se cadastrar.
