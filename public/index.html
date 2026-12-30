@@ -196,6 +196,9 @@ details.org[open] summary{margin-bottom:12px}
           <div class="row"><button type="button" class="primary" id="m-copy-code">Copiar código Pix</button></div>
         </div>
         <div class="pix"><span class="muted">Chave Pix:</span><code id="m-pix"></code><button type="button" id="m-copy">Copiar chave</button><span class="muted" id="m-pixname"></span></div>
+        <div class="note" style="margin:0"><b>Importante:</b> depois de pagar, mande o comprovante do Pix no WhatsApp<span id="m-whats-quem"></span>. A cota só é marcada como paga quando o comprovante chega.
+          <div class="row" style="margin-top:8px"><a class="ghost-link" id="m-whats" target="_blank" rel="noopener" hidden>Mandar comprovante no WhatsApp</a></div>
+        </div>
       </div>
       <div class="row" id="m-edit">
         <div class="stepper"><button type="button" id="m-in-minus" aria-label="Menos uma cota">−</button><output id="m-in-qtd" class="num">1</output><button type="button" id="m-in-plus" aria-label="Mais uma cota">+</button></div>
@@ -247,12 +250,14 @@ details.org[open] summary{margin-bottom:12px}
           <label class="field">Data do sorteio<input type="date" id="o-data"></label>
         </div>
         <div class="formgrid">
-          <label class="field">Valor de cada cota (R$)<input type="number" id="o-cota" min="0" step="1" inputmode="decimal"></label>
+          <label class="field">Valor de cada cota (R$)<input type="number" id="o-cota" min="0" step="0.01" inputmode="decimal"></label>
+          <label class="field">Cotas à venda (0 = sem limite)<input type="number" id="o-total" min="0" step="1" inputmode="numeric"></label>
           <label class="field">Preço de um jogo (R$)<input type="number" id="o-jogo" min="1" step="0.01" inputmode="decimal"></label>
         </div>
         <div class="formgrid">
           <label class="field">Chave Pix para pagar<input type="text" id="o-pix" maxlength="80"></label>
           <label class="field">Em nome de<input type="text" id="o-pixnome" maxlength="60"></label>
+          <label class="field">WhatsApp para receber os comprovantes<input type="tel" id="o-whats" inputmode="tel" placeholder="(65) 99999-1234"></label>
           <label class="field">Cidade de quem recebe (para o Pix)<input type="text" id="o-pixcidade" maxlength="40" placeholder="Ex.: Sinop"></label>
         </div>
         <div class="formgrid">
@@ -294,7 +299,7 @@ details.org[open] summary{margin-bottom:12px}
 (() => {
 const $ = id => document.getElementById(id);
 const BRL = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const DEF = {titulo:"Bolão da Família", dataSorteio:"2026-12-31", valorCota:0, valorJogo:504, pix:"", pixNome:"", pixCidade:"", prazo:"", inscricoesAbertas:true, resultado:[], premio:0};
+const DEF = {titulo:"Bolão da Família", dataSorteio:"2026-12-31", valorCota:0, valorJogo:504, totalCotas:0, pix:"", pixNome:"", pixCidade:"", whats:"", prazo:"", inscricoesAbertas:true, resultado:[], premio:0};
 const K = {token:"bolao.token", convite:"bolao.convite", tel:"bolao.tel"};
 const ls = {
   get(k){ try { return localStorage.getItem(k); } catch { return null; } },
@@ -448,7 +453,8 @@ function totals(){
   const c = S.config; let total=0, pagas=0;
   for (const r of S.cotas){ total+=r.qtd; if (r.pago) pagas+=r.qtd; }
   const arrecadado = pagas * (+c.valorCota||0), jogoP = +c.valorJogo || 504;
-  return {total,pagas,arrecadado,possiveis:Math.floor(arrecadado/jogoP),sobra:Math.round((arrecadado%jogoP)*100)/100,jogoP};
+  const limite = +c.totalCotas||0, restam = limite ? Math.max(0, limite-total) : Infinity;
+  return {total,pagas,limite,restam,arrecadado,possiveis:Math.floor(arrecadado/jogoP),sobra:Math.round((arrecadado%jogoP)*100)/100,jogoP};
 }
 const hitsOf = (nums,res) => nums.filter(n=>res.includes(n)).length;
 const prizeName = h => h>=6?"Sena!":h===5?"Quina!":h===4?"Quadra!":null;
@@ -468,19 +474,25 @@ function render(){
   $("s-money").textContent = BRL.format(t.arrecadado);
   $("s-games").textContent = S.jogos.length || t.possiveis;
   $("s-games-l").textContent = S.jogos.length ? plural(S.jogos.length,"jogo registrado","jogos registrados") : `${plural(t.possiveis,"jogo","jogos")} dá para fazer`;
-  $("m-price").textContent = c.valorCota ? `${BRL.format(c.valorCota)} por cota` : "valor da cota a definir";
+  $("m-price").textContent = (c.valorCota ? `${BRL.format(c.valorCota)} por cota` : "valor da cota a definir") + (t.limite ? ` · ${t.restam ? (t.restam===1?"resta 1":"restam "+t.restam)+" de "+t.limite : "esgotadas"}` : "");
 
-  renderMine(c); renderPeople(c,t); renderGames(c,t); renderPhotos(); renderResult(c,t);
+  renderMine(c,t); renderPeople(c,t); renderGames(c,t); renderPhotos(); renderResult(c,t);
   $("o-block").hidden = !S.org;
   $("who").textContent = S.eu ? `Você entrou como ${S.eu.nome}` + (S.org ? " (organiza)" : "") : "";
   renderSemCota();
   if (S.org) fillOrgForm();
 }
 
-function renderMine(c){
+function renderMine(c,t){
   const mine = S.cotas.find(r=>r.minha);
   $("m-closed").hidden = !!mine || c.inscricoesAbertas;
   $("m-join").hidden = !!mine || !c.inscricoesAbertas;
+  // não deixa escolher mais cotas do que as que restam
+  S.joinQtd = Math.max(1, Math.min(S.joinQtd, t.restam));
+  $("m-go").disabled = !mine && t.restam < 1;
+  $("m-go").textContent = !mine && t.restam < 1 ? "Cotas esgotadas" : "Quero participar";
+  $("m-plus").disabled = S.joinQtd >= Math.min(20, t.restam);
+  if (mine) $("m-in-plus").disabled = t.restam < 1 || mine.qtd >= 20;
   $("m-in").hidden = !mine;
   $("m-qtd").textContent = S.joinQtd;
   $("m-total").textContent = c.valorCota ? `Total: ${BRL.format(S.joinQtd*c.valorCota)}` : "";
@@ -493,6 +505,9 @@ function renderMine(c){
   const cod = pixCodigo(mine.qtd, mine.id);
   $("m-code-wrap").hidden = !cod;
   if (cod && $("m-code").value !== cod){ $("m-code").value = cod; }
+  $("m-whats").hidden = !c.whats;
+  $("m-whats-quem").textContent = c.whats ? (c.pixNome ? ` para ${c.pixNome.split(" ")[0]}` : "") : " para quem organiza";
+  if (c.whats) $("m-whats").href = `https://wa.me/55${c.whats}?text=${encodeURIComponent(`Oi! Segue o comprovante do Pix do ${c.titulo}: ${mine.qtd} ${plural(mine.qtd,"cota","cotas")}` + (c.valorCota?` (${BRL.format(mine.qtd*c.valorCota)})`:"") + `, em nome de ${mine.nome}.`)}`;
   $("m-code-val").textContent = c.valorCota ? BRL.format(mine.qtd*c.valorCota) : "";
   $("m-in-qtd").textContent = mine.qtd;
   $("m-edit").hidden = mine.pago || !c.inscricoesAbertas;
@@ -500,7 +515,7 @@ function renderMine(c){
 
 function renderPeople(c,t){
   $("p-empty").hidden = S.cotas.length>0;
-  $("p-sum").textContent = S.cotas.length ? `${t.total} ${plural(t.total,"cota","cotas")} · ${t.pagas} ${plural(t.pagas,"paga","pagas")}` : "";
+  $("p-sum").textContent = S.cotas.length ? `${t.total}${t.limite?" de "+t.limite:""} ${plural(t.total,"cota","cotas")} · ${t.pagas} ${plural(t.pagas,"paga","pagas")}` : "";
   $("p-add").hidden = !S.org;
   $("p-add-qtd").textContent = S.addQtd;
   const premio = +c.premio||0;
@@ -611,16 +626,16 @@ function renderResult(c,t){
 function fillOrgForm(){
   const c = S.config;
   const f = (id,v) => { const e=$(id); if (document.activeElement===e || e.dataset.dirty) return; e.type==="checkbox" ? e.checked=!!v : e.value = v ?? ""; };
-  f("o-titulo",c.titulo); f("o-data",c.dataSorteio); f("o-cota",c.valorCota||""); f("o-jogo",c.valorJogo);
-  f("o-pix",c.pix); f("o-pixnome",c.pixNome); f("o-pixcidade",c.pixCidade); f("o-prazo",c.prazo); f("o-premio",c.premio||""); f("o-abertas",c.inscricoesAbertas);
+  f("o-titulo",c.titulo); f("o-data",c.dataSorteio); f("o-cota",c.valorCota||""); f("o-total",c.totalCotas||0); f("o-jogo",c.valorJogo);
+  f("o-pix",c.pix); f("o-pixnome",c.pixNome); f("o-pixcidade",c.pixCidade); f("o-whats",c.whats?fmtTel(c.whats):""); f("o-prazo",c.prazo); f("o-premio",c.premio||""); f("o-abertas",c.inscricoesAbertas);
 }
 $("o-form").addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; });
 $("o-form").addEventListener("submit", e => {
   e.preventDefault();
   const num = id => { const v = parseFloat(String($(id).value).replace(",",".")); return isFinite(v) && v>=0 ? v : 0; };
   act(async () => {
-    await api("POST","org/config",{titulo:$("o-titulo").value, dataSorteio:$("o-data").value, valorCota:num("o-cota"), valorJogo:num("o-jogo"),
-      pix:$("o-pix").value, pixNome:$("o-pixnome").value, pixCidade:$("o-pixcidade").value, prazo:$("o-prazo").value, premio:num("o-premio"), inscricoesAbertas:$("o-abertas").checked});
+    await api("POST","org/config",{titulo:$("o-titulo").value, dataSorteio:$("o-data").value, valorCota:num("o-cota"), totalCotas:Math.round(num("o-total")), valorJogo:num("o-jogo"),
+      pix:$("o-pix").value, pixNome:$("o-pixnome").value, pixCidade:$("o-pixcidade").value, whats:$("o-whats").value, prazo:$("o-prazo").value, premio:num("o-premio"), inscricoesAbertas:$("o-abertas").checked});
     $("o-form").querySelectorAll("[data-dirty]").forEach(x=>delete x.dataset.dirty);
   }, "Salvo.");
 });
@@ -677,7 +692,7 @@ $("g-photo").onchange = async e => {
 
 /* ---------- participante ---------- */
 $("m-minus").onclick = () => { S.joinQtd=Math.max(1,S.joinQtd-1); render(); };
-$("m-plus").onclick = () => { S.joinQtd=Math.min(20,S.joinQtd+1); render(); };
+$("m-plus").onclick = () => { S.joinQtd=Math.min(20,totals().restam,S.joinQtd+1); render(); };
 $("m-go").onclick = async () => {
   $("m-go").disabled = true;
   await act(()=>api("POST","cota",{qtd:S.joinQtd}), "Você está no bolão!");
@@ -703,7 +718,7 @@ $("m-copy").onclick = async () => {
 
 /* ---------- organizador: adicionar e entrar ---------- */
 $("p-add-minus").onclick = () => { S.addQtd=Math.max(1,S.addQtd-1); render(); };
-$("p-add-plus").onclick = () => { S.addQtd=Math.min(20,S.addQtd+1); render(); };
+$("p-add-plus").onclick = () => { S.addQtd=Math.min(20,Math.max(1,totals().restam),S.addQtd+1); render(); };
 $("p-add").addEventListener("submit", e => {
   e.preventDefault();
   const nome = $("p-add-name").value.trim(); if (!nome){ $("p-add-name").focus(); return; }

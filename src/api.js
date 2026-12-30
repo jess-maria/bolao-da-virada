@@ -6,7 +6,7 @@
 
 const PADRAO = {
   titulo: "Bolão da Família", dataSorteio: "2026-12-31", valorCota: 0, valorJogo: 504,
-  pix: "", pixNome: "", pixCidade: "", prazo: "", inscricoesAbertas: true, resultado: [], premio: 0,
+  totalCotas: 0, pix: "", pixNome: "", pixCidade: "", whats: "", prazo: "", inscricoesAbertas: true, resultado: [], premio: 0,
 };
 const SESSAO_DIAS = 180;
 const MAX_TENTATIVAS = 5, BLOQUEIO_MIN = 10;
@@ -73,6 +73,15 @@ async function corpo(req) { try { return await req.json(); } catch { return {}; 
 async function lerConfig(db) {
   const r = await db.prepare("SELECT json FROM config WHERE id = 1").first();
   return Object.assign({}, PADRAO, r ? JSON.parse(r.json) : {});
+}
+// limite de cotas do bolão (0 = sem limite): devolve a mensagem de erro, ou null se cabe
+async function semVaga(db, config, qtd, foraId) {
+  const total = +config.totalCotas || 0;
+  if (!total) return null;
+  const r = await db.prepare("SELECT COALESCE(SUM(qtd), 0) s FROM cotas WHERE id <> ?").bind(foraId || "").first();
+  const resta = total - r.s;
+  if (qtd <= resta) return null;
+  return resta > 0 ? `Só ${resta === 1 ? "resta 1 cota" : `restam ${resta} cotas`} das ${total}.` : `As ${total} cotas já foram todas reservadas.`;
 }
 async function salvarConfig(db, c) {
   await db.prepare("INSERT INTO config (id, json) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json").bind(JSON.stringify(c)).run();
@@ -179,6 +188,8 @@ export async function onRequest({ request, env, params }) {
     if (m === "DELETE") { if (minha) await db.prepare("DELETE FROM cotas WHERE id = ?").bind(minha.id).run(); return resp({ ok: true }); }
     const b = await corpo(request);
     if (!qtdOk(b.qtd)) return erro("Escolha de 1 a 20 cotas.");
+    const cheio = await semVaga(db, config, b.qtd, minha && minha.id);
+    if (cheio) return erro(cheio, 409);
     if (minha) await db.prepare("UPDATE cotas SET qtd = ? WHERE id = ?").bind(b.qtd, minha.id).run();
     else await db.prepare("INSERT INTO cotas (id, pessoa_id, nome, qtd, pago, criado) VALUES (?, ?, ?, ?, 0, ?)").bind(novoId(), eu.id, eu.nome, b.qtd, Date.now()).run();
     return resp({ ok: true });
@@ -194,11 +205,13 @@ export async function onRequest({ request, env, params }) {
     const c = await lerConfig(db);
     if (typeof b.titulo === "string") c.titulo = b.titulo.trim().slice(0, 60) || PADRAO.titulo;
     if (typeof b.dataSorteio === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.dataSorteio)) c.dataSorteio = b.dataSorteio;
+    if ("totalCotas" in b) { const n = Number(b.totalCotas); if (!Number.isInteger(n) || n < 0 || n > 10000) return erro("Número de cotas inválido."); c.totalCotas = n; }
     for (const k of ["valorCota", "valorJogo", "premio"]) if (k in b) { const v = dinheiro(b[k]); if (v === null) return erro("Valor inválido."); c[k] = v; }
     if (!c.valorJogo) c.valorJogo = PADRAO.valorJogo;
     if (typeof b.pix === "string") c.pix = b.pix.trim().slice(0, 80);
     if (typeof b.pixNome === "string") c.pixNome = b.pixNome.trim().slice(0, 60);
     if (typeof b.pixCidade === "string") c.pixCidade = b.pixCidade.trim().slice(0, 40);
+    if (typeof b.whats === "string") { const w = b.whats.trim() ? telefone(b.whats) : ""; if (w === null) return erro("WhatsApp para comprovantes: telefone com DDD."); c.whats = w; }
     if (typeof b.prazo === "string") c.prazo = b.prazo.trim().slice(0, 60);
     if (typeof b.inscricoesAbertas === "boolean") c.inscricoesAbertas = b.inscricoesAbertas;
     if ("resultado" in b) {
@@ -214,6 +227,8 @@ export async function onRequest({ request, env, params }) {
     const b = await corpo(request);
     if (!nomeOk(b.nome)) return erro("Escreva o nome.");
     if (!qtdOk(b.qtd)) return erro("Escolha de 1 a 20 cotas.");
+    const cheio = await semVaga(db, await lerConfig(db), b.qtd, null);
+    if (cheio) return erro(cheio, 409);
     await db.prepare("INSERT INTO cotas (id, pessoa_id, nome, qtd, pago, criado) VALUES (?, NULL, ?, ?, 0, ?)").bind(novoId(), b.nome.trim(), b.qtd, Date.now()).run();
     return resp({ ok: true });
   }
@@ -222,7 +237,12 @@ export async function onRequest({ request, env, params }) {
     if (m === "DELETE") { await db.prepare("DELETE FROM cotas WHERE id = ?").bind(id).run(); return resp({ ok: true }); }
     if (m === "PATCH") {
       const b = await corpo(request);
-      if ("qtd" in b) { if (!qtdOk(b.qtd)) return erro("Escolha de 1 a 20 cotas."); await db.prepare("UPDATE cotas SET qtd = ? WHERE id = ?").bind(b.qtd, id).run(); }
+      if ("qtd" in b) {
+        if (!qtdOk(b.qtd)) return erro("Escolha de 1 a 20 cotas.");
+        const cheio = await semVaga(db, await lerConfig(db), b.qtd, id);
+        if (cheio) return erro(cheio, 409);
+        await db.prepare("UPDATE cotas SET qtd = ? WHERE id = ?").bind(b.qtd, id).run();
+      }
       if (typeof b.pago === "boolean") await db.prepare("UPDATE cotas SET pago = ? WHERE id = ?").bind(b.pago ? 1 : 0, id).run();
       return resp({ ok: true });
     }
