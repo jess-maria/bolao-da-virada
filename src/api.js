@@ -96,7 +96,7 @@ export async function onRequest({ request, env, params }) {
   /* ---------- cadastro e entrada (sem sessão) ---------- */
   if (m === "POST" && rota === "cadastro") {
     const b = await corpo(request);
-    if (!igual(String(b.convite || "").trim(), env.CONVITE)) return erro("Código do convite errado. Use o link que veio no grupo da família.", 403);
+    if (!igual(String(b.convite || "").trim(), String(env.CONVITE).trim())) return erro("Código do convite errado. Use o link que veio no grupo da família.", 403);
     if (!nomeOk(b.nome) || b.nome.trim().split(/\s+/).length < 2) return erro("Escreva seu nome completo (nome e sobrenome).");
     const tel = telefone(b.telefone);
     if (!tel) return erro("Telefone com DDD, por exemplo (65) 99999-1234.");
@@ -147,7 +147,7 @@ export async function onRequest({ request, env, params }) {
     return resp({
       config,
       eu: { id: eu.id, nome: eu.nome, organiza: org },
-      convite: org ? env.CONVITE : undefined,
+      convite: org ? String(env.CONVITE).trim() : undefined,
       cotas: cotas.results.map(c => ({
         id: c.id, nome: c.nome, qtd: c.qtd, pago: !!c.pago, criado: c.criado,
         minha: c.pessoa_id === eu.id, cadastro: !!c.pessoa_id, organiza: !!c.organiza,
