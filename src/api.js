@@ -6,7 +6,7 @@
 
 const PADRAO = {
   titulo: "Bolão da Família", dataSorteio: "2026-12-31", valorCota: 0, valorJogo: 504,
-  totalCotas: 0, pix: "", pixNome: "", pixCidade: "", whats: "", prazo: "", inscricoesAbertas: true, resultado: [], premio: 0,
+  totalCotas: 0, pix: "", pixNome: "", pixCidade: "", whats: "", grupo: "", prazo: "", inscricoesAbertas: true, resultado: [], premio: 0,
 };
 const SESSAO_DIAS = 180;
 const MAX_TENTATIVAS = 5, BLOQUEIO_MIN = 10;
@@ -212,6 +212,7 @@ export async function onRequest({ request, env, params }) {
     if (typeof b.pixNome === "string") c.pixNome = b.pixNome.trim().slice(0, 60);
     if (typeof b.pixCidade === "string") c.pixCidade = b.pixCidade.trim().slice(0, 40);
     if (typeof b.whats === "string") { const w = b.whats.trim() ? telefone(b.whats) : ""; if (w === null) return erro("WhatsApp para comprovantes: telefone com DDD."); c.whats = w; }
+    if (typeof b.grupo === "string") { const g = b.grupo.trim(); if (g && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(g)) return erro("Link do grupo: copie o convite do grupo no WhatsApp (começa com https://chat.whatsapp.com/)."); c.grupo = g; }
     if (typeof b.prazo === "string") c.prazo = b.prazo.trim().slice(0, 60);
     if (typeof b.inscricoesAbertas === "boolean") c.inscricoesAbertas = b.inscricoesAbertas;
     if ("resultado" in b) {

@@ -257,7 +257,8 @@ details.org[open] summary{margin-bottom:12px}
         <div class="formgrid">
           <label class="field">Chave Pix para pagar<input type="text" id="o-pix" maxlength="80"></label>
           <label class="field">Em nome de<input type="text" id="o-pixnome" maxlength="60"></label>
-          <label class="field">WhatsApp para receber os comprovantes<input type="tel" id="o-whats" inputmode="tel" placeholder="(65) 99999-1234"></label>
+          <label class="field">Link do grupo do WhatsApp (comprovantes vão para lá)<input type="url" id="o-grupo" maxlength="120" placeholder="https://chat.whatsapp.com/..."></label>
+          <label class="field">Ou um WhatsApp particular para os comprovantes<input type="tel" id="o-whats" inputmode="tel" placeholder="(65) 99999-1234"></label>
           <label class="field">Cidade de quem recebe (para o Pix)<input type="text" id="o-pixcidade" maxlength="40" placeholder="Ex.: Sinop"></label>
         </div>
         <div class="formgrid">
@@ -299,7 +300,7 @@ details.org[open] summary{margin-bottom:12px}
 (() => {
 const $ = id => document.getElementById(id);
 const BRL = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const DEF = {titulo:"Bolão da Família", dataSorteio:"2026-12-31", valorCota:0, valorJogo:504, totalCotas:0, pix:"", pixNome:"", pixCidade:"", whats:"", prazo:"", inscricoesAbertas:true, resultado:[], premio:0};
+const DEF = {titulo:"Bolão da Família", dataSorteio:"2026-12-31", valorCota:0, valorJogo:504, totalCotas:0, pix:"", pixNome:"", pixCidade:"", whats:"", grupo:"", prazo:"", inscricoesAbertas:true, resultado:[], premio:0};
 const K = {token:"bolao.token", convite:"bolao.convite", tel:"bolao.tel"};
 const ls = {
   get(k){ try { return localStorage.getItem(k); } catch { return null; } },
@@ -505,9 +506,12 @@ function renderMine(c,t){
   const cod = pixCodigo(mine.qtd, mine.id);
   $("m-code-wrap").hidden = !cod;
   if (cod && $("m-code").value !== cod){ $("m-code").value = cod; }
-  $("m-whats").hidden = !c.whats;
-  $("m-whats-quem").textContent = c.whats ? (c.pixNome ? ` para ${c.pixNome.split(" ")[0]}` : "") : " para quem organiza";
-  if (c.whats) $("m-whats").href = `https://wa.me/55${c.whats}?text=${encodeURIComponent(`Oi! Segue o comprovante do Pix do ${c.titulo}: ${mine.qtd} ${plural(mine.qtd,"cota","cotas")}` + (c.valorCota?` (${BRL.format(mine.qtd*c.valorCota)})`:"") + `, em nome de ${mine.nome}.`)}`;
+  const grupoOk = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(c.grupo||"");
+  $("m-whats").hidden = !grupoOk && !c.whats;
+  $("m-whats").textContent = grupoOk ? "Abrir o grupo do WhatsApp" : "Mandar comprovante no WhatsApp";
+  $("m-whats-quem").textContent = grupoOk ? ", no grupo do bolão" : c.whats ? (c.pixNome ? ` para ${c.pixNome.split(" ")[0]}` : "") : " para quem organiza";
+  if (grupoOk) $("m-whats").href = c.grupo;
+  else if (c.whats) $("m-whats").href = `https://wa.me/55${c.whats}?text=${encodeURIComponent(`Oi! Segue o comprovante do Pix do ${c.titulo}: ${mine.qtd} ${plural(mine.qtd,"cota","cotas")}` + (c.valorCota?` (${BRL.format(mine.qtd*c.valorCota)})`:"") + `, em nome de ${mine.nome}.`)}`;
   $("m-code-val").textContent = c.valorCota ? BRL.format(mine.qtd*c.valorCota) : "";
   $("m-in-qtd").textContent = mine.qtd;
   $("m-edit").hidden = mine.pago || !c.inscricoesAbertas;
@@ -627,7 +631,7 @@ function fillOrgForm(){
   const c = S.config;
   const f = (id,v) => { const e=$(id); if (document.activeElement===e || e.dataset.dirty) return; e.type==="checkbox" ? e.checked=!!v : e.value = v ?? ""; };
   f("o-titulo",c.titulo); f("o-data",c.dataSorteio); f("o-cota",c.valorCota||""); f("o-total",c.totalCotas||0); f("o-jogo",c.valorJogo);
-  f("o-pix",c.pix); f("o-pixnome",c.pixNome); f("o-pixcidade",c.pixCidade); f("o-whats",c.whats?fmtTel(c.whats):""); f("o-prazo",c.prazo); f("o-premio",c.premio||""); f("o-abertas",c.inscricoesAbertas);
+  f("o-pix",c.pix); f("o-pixnome",c.pixNome); f("o-pixcidade",c.pixCidade); f("o-whats",c.whats?fmtTel(c.whats):""); f("o-grupo",c.grupo); f("o-prazo",c.prazo); f("o-premio",c.premio||""); f("o-abertas",c.inscricoesAbertas);
 }
 $("o-form").addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; });
 $("o-form").addEventListener("submit", e => {
@@ -635,7 +639,7 @@ $("o-form").addEventListener("submit", e => {
   const num = id => { const v = parseFloat(String($(id).value).replace(",",".")); return isFinite(v) && v>=0 ? v : 0; };
   act(async () => {
     await api("POST","org/config",{titulo:$("o-titulo").value, dataSorteio:$("o-data").value, valorCota:num("o-cota"), totalCotas:Math.round(num("o-total")), valorJogo:num("o-jogo"),
-      pix:$("o-pix").value, pixNome:$("o-pixnome").value, pixCidade:$("o-pixcidade").value, whats:$("o-whats").value, prazo:$("o-prazo").value, premio:num("o-premio"), inscricoesAbertas:$("o-abertas").checked});
+      pix:$("o-pix").value, pixNome:$("o-pixnome").value, pixCidade:$("o-pixcidade").value, whats:$("o-whats").value, grupo:$("o-grupo").value, prazo:$("o-prazo").value, premio:num("o-premio"), inscricoesAbertas:$("o-abertas").checked});
     $("o-form").querySelectorAll("[data-dirty]").forEach(x=>delete x.dataset.dirty);
   }, "Salvo.");
 });
