@@ -176,12 +176,7 @@ details.org[open] summary{margin-bottom:12px}
     <div class="block-head"><h2>Sua cota</h2><small id="m-price"></small></div>
     <div id="m-closed" class="empty" hidden>As inscrições estão fechadas. Se precisar mudar algo, fale com quem organiza.</div>
     <div id="m-join" class="stack" hidden>
-      <p class="muted" style="margin:0">Quer participar? Escolha quantas cotas e confirme. Depois é só pagar pelo Pix.</p>
-      <div class="formgrid">
-        <div class="field" style="flex:0 0 auto">Cotas
-          <div class="stepper"><button type="button" id="m-minus" aria-label="Menos uma cota">−</button><output id="m-qtd" class="num">1</output><button type="button" id="m-plus" aria-label="Mais uma cota">+</button></div>
-        </div>
-      </div>
+      <p class="muted" style="margin:0">Quer participar? <b>É uma cota por família.</b> Confirme e depois é só pagar pelo Pix.</p>
       <div class="row"><button class="primary" id="m-go">Quero participar</button><span class="muted num" id="m-total"></span></div>
     </div>
     <div id="m-in" class="stack" hidden>
@@ -201,7 +196,6 @@ details.org[open] summary{margin-bottom:12px}
         </div>
       </div>
       <div class="row" id="m-edit">
-        <div class="stepper"><button type="button" id="m-in-minus" aria-label="Menos uma cota">−</button><output id="m-in-qtd" class="num">1</output><button type="button" id="m-in-plus" aria-label="Mais uma cota">+</button></div>
         <button class="ghost danger" id="m-leave">Sair do bolão</button>
       </div>
     </div>
@@ -489,14 +483,10 @@ function renderMine(c,t){
   $("m-closed").hidden = !!mine || c.inscricoesAbertas;
   $("m-join").hidden = !!mine || !c.inscricoesAbertas;
   // não deixa escolher mais cotas do que as que restam
-  S.joinQtd = Math.max(1, Math.min(S.joinQtd, t.restam));
   $("m-go").disabled = !mine && t.restam < 1;
   $("m-go").textContent = !mine && t.restam < 1 ? "Cotas esgotadas" : "Quero participar";
-  $("m-plus").disabled = S.joinQtd >= Math.min(20, t.restam);
-  if (mine) $("m-in-plus").disabled = t.restam < 1 || mine.qtd >= 20;
   $("m-in").hidden = !mine;
-  $("m-qtd").textContent = S.joinQtd;
-  $("m-total").textContent = c.valorCota ? `Total: ${BRL.format(S.joinQtd*c.valorCota)}` : "";
+  $("m-total").textContent = c.valorCota ? `Total: ${BRL.format(c.valorCota)}` : "";
   if (!mine) return;
   $("m-in-name").textContent = mine.nome;
   $("m-in-meta").textContent = `${mine.qtd} ${plural(mine.qtd,"cota","cotas")}` + (c.valorCota ? ` · ${BRL.format(mine.qtd*c.valorCota)}` : "") + (!mine.pago && c.prazo ? ` · pagar ${c.prazo}` : "");
@@ -513,7 +503,6 @@ function renderMine(c,t){
   if (grupoOk) $("m-whats").href = c.grupo;
   else if (c.whats) $("m-whats").href = `https://wa.me/55${c.whats}?text=${encodeURIComponent(`Oi! Segue o comprovante do Pix do ${c.titulo}: ${mine.qtd} ${plural(mine.qtd,"cota","cotas")}` + (c.valorCota?` (${BRL.format(mine.qtd*c.valorCota)})`:"") + `, em nome de ${mine.nome}.`)}`;
   $("m-code-val").textContent = c.valorCota ? BRL.format(mine.qtd*c.valorCota) : "";
-  $("m-in-qtd").textContent = mine.qtd;
   $("m-edit").hidden = mine.pago || !c.inscricoesAbertas;
 }
 
@@ -695,16 +684,11 @@ $("g-photo").onchange = async e => {
 };
 
 /* ---------- participante ---------- */
-$("m-minus").onclick = () => { S.joinQtd=Math.max(1,S.joinQtd-1); render(); };
-$("m-plus").onclick = () => { S.joinQtd=Math.min(20,totals().restam,S.joinQtd+1); render(); };
 $("m-go").onclick = async () => {
   $("m-go").disabled = true;
-  await act(()=>api("POST","cota",{qtd:S.joinQtd}), "Você está no bolão!");
+  await act(()=>api("POST","cota",{qtd:1}), "Você está no bolão!");
   $("m-go").disabled = false;
 };
-const mineQtd = d => { const m = S.cotas.find(r=>r.minha); if (!m) return; const q=m.qtd+d; if (q<1||q>20) return; act(()=>api("POST","cota",{qtd:q})); };
-$("m-in-minus").onclick = () => mineQtd(-1);
-$("m-in-plus").onclick = () => mineQtd(1);
 $("m-leave").onclick = () => {
   if (S.armed !== "me"){ S.armed="me"; $("m-leave").textContent="Confirmar saída"; setTimeout(()=>{ if(S.armed==="me"){S.armed=null; $("m-leave").textContent="Sair do bolão";} },4000); return; }
   S.armed=null; $("m-leave").textContent="Sair do bolão";

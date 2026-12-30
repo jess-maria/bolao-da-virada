@@ -187,8 +187,10 @@ export async function onRequest({ request, env, params }) {
     if (!config.inscricoesAbertas) return erro("As inscrições estão fechadas.");
     if (m === "DELETE") { if (minha) await db.prepare("DELETE FROM cotas WHERE id = ?").bind(minha.id).run(); return resp({ ok: true }); }
     const b = await corpo(request);
-    if (!qtdOk(b.qtd)) return erro("Escolha de 1 a 20 cotas.");
-    const cheio = await semVaga(db, config, b.qtd, minha && minha.id);
+    // uma cota por família; mais que isso só quem organiza lança
+    if (b.qtd !== 1) return erro("É uma cota por família.");
+    if (minha) return erro("Você já tem a sua cota. É uma cota por família.");
+    const cheio = await semVaga(db, config, b.qtd, null);
     if (cheio) return erro(cheio, 409);
     if (minha) await db.prepare("UPDATE cotas SET qtd = ? WHERE id = ?").bind(b.qtd, minha.id).run();
     else await db.prepare("INSERT INTO cotas (id, pessoa_id, nome, qtd, pago, criado) VALUES (?, ?, ?, ?, 0, ?)").bind(novoId(), eu.id, eu.nome, b.qtd, Date.now()).run();
