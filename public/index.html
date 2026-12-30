@@ -527,6 +527,7 @@ function renderPeople(c,t){
         el("button",{class:"ghost","aria-label":"Menos uma cota",disabled:r.qtd<=1,onclick:()=>act(()=>api("PATCH","org/cota/"+r.id,{qtd:r.qtd-1}))}, "−"),
         el("button",{class:"ghost","aria-label":"Mais uma cota",disabled:r.qtd>=20,onclick:()=>act(()=>api("PATCH","org/cota/"+r.id,{qtd:r.qtd+1}))}, "+"),
         r.telefone && !r.pago ? el("a",{class:"ghost-link",href:cobrarLink(r),target:"_blank",rel:"noopener"}, "Cobrar no WhatsApp") : null,
+        !r.pago && pixCodigo(r.qtd, r.id) ? el("button",{class:"ghost",onclick:()=>copiarPix(r)}, "Copiar Pix") : null,
         ...personTools(r.pessoaId, r.nome, r.organiza),
         el("button",{class:"ghost danger",onclick:()=>removeRow(r.id)}, armed?"Confirmar remoção":"Remover")));
       if (r.telefone) meta.push(fmtTel(r.telefone));
@@ -541,8 +542,19 @@ function renderPeople(c,t){
 function cobrarLink(r){
   const c = S.config, total = c.valorCota ? BRL.format(r.qtd*c.valorCota) : "";
   const cod = pixCodigo(r.qtd, r.id);
-  const txt = `Oi, ${r.nome.split(" ")[0]}! Lembrete do ${c.titulo}: falta pagar ${r.qtd} ${plural(r.qtd,"cota","cotas")}` + (total?` (${total})`:"") + (c.pix?`. Pix: ${c.pix}`:"") + (c.prazo?`, ${c.prazo}`:"") + "." + (cod?`\n\nPix copia e cola:\n${cod}`:"");
+  const quem = (c.whatsNome || c.pixNome || "").trim();
+  // o código Pix não vai no meio do texto (no WhatsApp não dá para copiar só ele):
+  // a mensagem leva o link do site, onde tem o botão "Copiar código Pix"
+  const txt = `Oi, ${r.nome.split(" ")[0]}! Lembrete do ${c.titulo}: falta pagar ${r.qtd} ${plural(r.qtd,"cota","cotas")}` + (total?` (${total})`:"") + (c.prazo?`, ${c.prazo}`:"") + "."
+    + (cod ? `\n\nPara pagar, entre no site com seu telefone e senha, toque em *Copiar código Pix* e cole no app do banco, em Pix Copia e Cola:\n${location.origin}` : (c.pix ? `\n\nChave Pix: ${c.pix}` : ""))
+    + (c.whats ? `\n\nDepois mande o comprovante no WhatsApp${quem ? " da " + quem : ""}: ${fmtTel(c.whats)}.` : "");
   return `https://wa.me/55${r.telefone}?text=${encodeURIComponent(txt)}`;
+}
+// copia só o código Pix da pessoa, para colar sozinho numa mensagem separada
+async function copiarPix(r){
+  const cod = pixCodigo(r.qtd, r.id);
+  try { await navigator.clipboard.writeText(cod); toast(`Código Pix de ${r.nome.split(" ")[0]} copiado. Cole sozinho numa mensagem.`); }
+  catch { prompt("Copie o código Pix:", cod); }
 }
 // botões de quem organiza sobre um cadastro: senha nova e organização
 function personTools(pid, nome, organiza){
