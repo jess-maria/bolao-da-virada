@@ -6,7 +6,7 @@
 
 const PADRAO = {
   titulo: "Bolão da Família", dataSorteio: "2026-12-31", valorCota: 0, valorJogo: 504,
-  pix: "", pixNome: "", prazo: "", inscricoesAbertas: true, resultado: [], premio: 0,
+  pix: "", pixNome: "", pixCidade: "", prazo: "", inscricoesAbertas: true, resultado: [], premio: 0,
 };
 const SESSAO_DIAS = 180;
 const MAX_TENTATIVAS = 5, BLOQUEIO_MIN = 10;
@@ -29,6 +29,10 @@ async function preparar(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS jogos (id TEXT PRIMARY KEY, numeros TEXT NOT NULL, criado INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, dados BLOB NOT NULL, criado INTEGER NOT NULL)"),
   ]);
+  // colunas novas (bolão da lotérica de onde veio o jogo e quanto custou); dá erro se já existem, e tudo bem
+  for (const sql of ["ALTER TABLE jogos ADD COLUMN bolao TEXT", "ALTER TABLE jogos ADD COLUMN valor REAL"]) {
+    try { await db.prepare(sql).run(); } catch {}
+  }
   tabelasProntas = true;
 }
 
@@ -56,10 +60,11 @@ function telefone(t) {
 const nomeOk = n => typeof n === "string" && n.trim().length >= 2 && n.trim().length <= 60;
 const senhaOk = s => typeof s === "string" && s.length >= 4 && s.length <= 100;
 const qtdOk = q => Number.isInteger(q) && q >= 1 && q <= 20;
-function numerosOk(lista, tamanho) {
-  if (!Array.isArray(lista) || lista.length !== tamanho) return null;
+// jogos da Mega têm de 6 a 20 números; o resultado tem exatamente 6
+function numerosOk(lista, min, max = min) {
+  if (!Array.isArray(lista) || lista.length < min || lista.length > max) return null;
   const s = new Set(lista);
-  if (s.size !== tamanho || [...s].some(n => !Number.isInteger(n) || n < 1 || n > 60)) return null;
+  if (s.size !== lista.length || [...s].some(n => !Number.isInteger(n) || n < 1 || n > 60)) return null;
   return [...s].sort((a, b) => a - b);
 }
 const dinheiro = v => { const n = Number(v); return isFinite(n) && n >= 0 && n < 1e10 ? Math.round(n * 100) / 100 : null; };
@@ -140,7 +145,7 @@ export async function onRequest({ request, env, params }) {
     const [config, cotas, jogos, fotos, pessoas] = await Promise.all([
       lerConfig(db),
       db.prepare("SELECT c.id, c.pessoa_id, c.nome, c.qtd, c.pago, c.criado, p.telefone, p.organiza FROM cotas c LEFT JOIN pessoas p ON p.id = c.pessoa_id ORDER BY c.criado").all(),
-      db.prepare("SELECT id, numeros, criado FROM jogos ORDER BY criado").all(),
+      db.prepare("SELECT id, numeros, bolao, valor, criado FROM jogos ORDER BY criado, id").all(),
       db.prepare("SELECT id FROM fotos ORDER BY criado").all(),
       org ? db.prepare("SELECT p.id, p.nome, p.telefone, p.organiza FROM pessoas p LEFT JOIN cotas c ON c.pessoa_id = p.id WHERE c.id IS NULL ORDER BY p.criado").all() : null,
     ]);
@@ -155,7 +160,7 @@ export async function onRequest({ request, env, params }) {
       })),
       // pessoas cadastradas que ainda não entraram no bolão (só quem organiza vê)
       semCota: pessoas ? pessoas.results.map(p => ({ id: p.id, nome: p.nome, telefone: p.telefone, organiza: !!p.organiza })) : undefined,
-      jogos: jogos.results.map(j => ({ id: j.id, numeros: JSON.parse(j.numeros), criado: j.criado })),
+      jogos: jogos.results.map(j => ({ id: j.id, numeros: JSON.parse(j.numeros), bolao: j.bolao || "", valor: j.valor || 0, criado: j.criado })),
       fotos: fotos.results.map(f => f.id),
     });
   }
@@ -193,6 +198,7 @@ export async function onRequest({ request, env, params }) {
     if (!c.valorJogo) c.valorJogo = PADRAO.valorJogo;
     if (typeof b.pix === "string") c.pix = b.pix.trim().slice(0, 80);
     if (typeof b.pixNome === "string") c.pixNome = b.pixNome.trim().slice(0, 60);
+    if (typeof b.pixCidade === "string") c.pixCidade = b.pixCidade.trim().slice(0, 40);
     if (typeof b.prazo === "string") c.prazo = b.prazo.trim().slice(0, 60);
     if (typeof b.inscricoesAbertas === "boolean") c.inscricoesAbertas = b.inscricoesAbertas;
     if ("resultado" in b) {
@@ -253,10 +259,10 @@ export async function onRequest({ request, env, params }) {
 
   if (m === "POST" && r === "jogo") {
     const b = await corpo(request);
-    const n = numerosOk(b.numeros, 9);
-    if (!n) return erro("O jogo tem 9 números diferentes, de 1 a 60.");
+    const n = numerosOk(b.numeros, 6, 20);
+    if (!n) return erro("O jogo tem de 6 a 20 números diferentes, de 1 a 60.");
     if (b.id) await db.prepare("UPDATE jogos SET numeros = ? WHERE id = ?").bind(JSON.stringify(n), String(b.id)).run();
-    else await db.prepare("INSERT INTO jogos (id, numeros, criado) VALUES (?, ?, ?)").bind(novoId(), JSON.stringify(n), Date.now()).run();
+    else await db.prepare("INSERT INTO jogos (id, numeros, bolao, valor, criado) VALUES (?, ?, ?, ?, ?)").bind(novoId(), JSON.stringify(n), String(b.bolao || "").trim().slice(0, 120) || null, dinheiro(b.valor) || null, Date.now()).run();
     return resp({ ok: true });
   }
   if (m === "DELETE" && r.startsWith("jogo/")) {

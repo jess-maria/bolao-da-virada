@@ -103,6 +103,8 @@ label.field{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:va
 .balls{display:flex;flex-wrap:wrap;gap:6px}
 .ball{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;background:var(--ball);color:var(--ball-ink);border:1.5px solid var(--ball-line);font-size:.95rem}
 .ball.hit{background:var(--gold);border-color:var(--gold);color:var(--surface)}
+.bolao-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 -2px;font-weight:700}
+.bolao-head small{font-weight:400;color:var(--muted)}
 .ball.drawn{background:var(--hero);border-color:var(--hero-gold);color:var(--hero-gold)}
 .receipts{display:flex;gap:10px;flex-wrap:wrap}
 .receipt{position:relative;width:110px;height:140px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
@@ -131,7 +133,7 @@ details.org[open] summary{margin-bottom:12px}
   <div class="wrap">
     <span class="eyebrow" id="h-eyebrow">Mega da Virada · sorteio em 31/12/2026</span>
     <h1 id="h-title">Bolão da Família</h1>
-    <p>Só para a família. Cada cota tem o mesmo valor, todos dividem os mesmos jogos de 9 números e o prêmio é repartido pelas cotas pagas.</p>
+    <p>Cada cota tem o mesmo valor, todos dividem os mesmos jogos e o prêmio é repartido pelas cotas pagas.</p>
     <span class="countdown" id="h-count"></span>
   </div>
 </header>
@@ -167,7 +169,7 @@ details.org[open] summary{margin-bottom:12px}
     <div class="stat"><b class="num" id="s-people">–</b><span>participantes</span></div>
     <div class="stat"><b class="num" id="s-cotas">–</b><span>cotas pagas</span></div>
     <div class="stat"><b class="num" id="s-money">–</b><span>arrecadado</span></div>
-    <div class="stat"><b class="num" id="s-games">–</b><span id="s-games-l">jogos de 9 números</span></div>
+    <div class="stat"><b class="num" id="s-games">–</b><span id="s-games-l">jogos</span></div>
   </section>
 
   <section class="block mine">
@@ -187,7 +189,14 @@ details.org[open] summary{margin-bottom:12px}
         <div><div class="pname" id="m-in-name"></div><div class="pmeta num" id="m-in-meta"></div></div>
         <span id="m-in-chip"></span>
       </div>
-      <div id="m-pay" class="pix" hidden><span class="muted">Pix:</span><code id="m-pix"></code><button type="button" id="m-copy">Copiar</button><span class="muted" id="m-pixname"></span></div>
+      <div id="m-pay" class="stack" hidden>
+        <div id="m-code-wrap" class="stack" style="gap:6px" hidden>
+          <span class="muted" style="font-size:.85rem">Pix copia e cola, já com o valor <b class="num" id="m-code-val"></b>. Copie e cole no app do banco, em Pix → Copia e cola.</span>
+          <textarea id="m-code" readonly rows="3" style="width:100%;font:inherit;font-size:.78rem;word-break:break-all;resize:none;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit"></textarea>
+          <div class="row"><button type="button" class="primary" id="m-copy-code">Copiar código Pix</button></div>
+        </div>
+        <div class="pix"><span class="muted">Chave Pix:</span><code id="m-pix"></code><button type="button" id="m-copy">Copiar chave</button><span class="muted" id="m-pixname"></span></div>
+      </div>
       <div class="row" id="m-edit">
         <div class="stepper"><button type="button" id="m-in-minus" aria-label="Menos uma cota">−</button><output id="m-in-qtd" class="num">1</output><button type="button" id="m-in-plus" aria-label="Mais uma cota">+</button></div>
         <button class="ghost danger" id="m-leave">Sair do bolão</button>
@@ -214,7 +223,7 @@ details.org[open] summary{margin-bottom:12px}
   <section class="block">
     <div class="block-head"><h2>Jogos feitos na lotérica</h2><small id="g-sum" class="num"></small></div>
     <div class="games" id="g-list"></div>
-    <div id="g-empty" class="empty">Os jogos aparecem aqui assim que forem feitos na lotérica, cada um com 9 números.</div>
+    <div id="g-empty" class="empty">Os jogos aparecem aqui assim que forem feitos na lotérica.</div>
     <div class="row" id="g-tools" hidden>
       <button id="g-add">Registrar jogo</button>
       <button type="button" id="g-photo-btn">Enviar foto do comprovante</button>
@@ -239,11 +248,12 @@ details.org[open] summary{margin-bottom:12px}
         </div>
         <div class="formgrid">
           <label class="field">Valor de cada cota (R$)<input type="number" id="o-cota" min="0" step="1" inputmode="decimal"></label>
-          <label class="field">Preço do jogo de 9 números (R$)<input type="number" id="o-jogo" min="1" step="0.01" inputmode="decimal"></label>
+          <label class="field">Preço de um jogo (R$)<input type="number" id="o-jogo" min="1" step="0.01" inputmode="decimal"></label>
         </div>
         <div class="formgrid">
           <label class="field">Chave Pix para pagar<input type="text" id="o-pix" maxlength="80"></label>
           <label class="field">Em nome de<input type="text" id="o-pixnome" maxlength="60"></label>
+          <label class="field">Cidade de quem recebe (para o Pix)<input type="text" id="o-pixcidade" maxlength="40" placeholder="Ex.: Sinop"></label>
         </div>
         <div class="formgrid">
           <label class="field">Prazo para pagar<input type="text" id="o-prazo" maxlength="60" placeholder="Ex.: até 30/12 às 18h"></label>
@@ -266,7 +276,7 @@ details.org[open] summary{margin-bottom:12px}
 
 <div class="overlay" id="pk" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pk-title">
-    <div class="block-head"><h2 id="pk-title">Escolha 9 números</h2><small id="pk-count" class="num"></small></div>
+    <div class="block-head"><h2 id="pk-title">Escolha os números</h2><small id="pk-count" class="num"></small></div>
     <div class="grid60" id="pk-grid"></div>
     <div class="row" style="justify-content:space-between">
       <div class="row"><button type="button" id="pk-rand">Surpresinha</button><button type="button" class="ghost" id="pk-clear">Limpar</button></div>
@@ -284,7 +294,7 @@ details.org[open] summary{margin-bottom:12px}
 (() => {
 const $ = id => document.getElementById(id);
 const BRL = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-const DEF = {titulo:"Bolão da Família", dataSorteio:"2026-12-31", valorCota:0, valorJogo:504, pix:"", pixNome:"", prazo:"", inscricoesAbertas:true, resultado:[], premio:0};
+const DEF = {titulo:"Bolão da Família", dataSorteio:"2026-12-31", valorCota:0, valorJogo:504, pix:"", pixNome:"", pixCidade:"", prazo:"", inscricoesAbertas:true, resultado:[], premio:0};
 const K = {token:"bolao.token", convite:"bolao.convite", tel:"bolao.tel"};
 const ls = {
   get(k){ try { return localStorage.getItem(k); } catch { return null; } },
@@ -412,6 +422,27 @@ async function loadPhotos(){
   }
 }
 
+/* ---------- Pix copia e cola (BR Code do Banco Central) ---------- */
+const semAcento = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9 .\-]/g,"").trim().toUpperCase();
+const campo = (id, v) => id + String(v.length).padStart(2,"0") + v;
+function crc16(s){
+  let c = 0xFFFF;
+  for (let i=0;i<s.length;i++){ c ^= s.charCodeAt(i) << 8; for (let k=0;k<8;k++) c = c & 0x8000 ? ((c<<1) ^ 0x1021) & 0xFFFF : (c<<1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4,"0");
+}
+function brCode({chave, nome, cidade, valor, txid}){
+  let s = campo("00","01") + campo("26", campo("00","br.gov.bcb.pix") + campo("01",chave))
+    + campo("52","0000") + campo("53","986") + (valor>0 ? campo("54", valor.toFixed(2)) : "")
+    + campo("58","BR") + campo("59", (semAcento(nome)||"BOLAO").slice(0,25)) + campo("60", (semAcento(cidade)||"BRASIL").slice(0,15))
+    + campo("62", campo("05", (String(txid||"").replace(/[^A-Za-z0-9]/g,"")||"***").slice(0,25))) + "6304";
+  return s + crc16(s);
+}
+// código de uma pessoa: chave do bolão, valor das cotas dela e um identificador da cota
+function pixCodigo(qtd, id){
+  const c = S.config; if (!c.pix || !(+c.valorCota > 0)) return "";
+  return brCode({chave:c.pix.trim(), nome:c.pixNome || "Bolao da Familia", cidade:c.pixCidade, valor:Math.round(qtd*c.valorCota*100)/100, txid:"BOLAO"+String(id||"").slice(0,12)});
+}
+
 /* ---------- contas ---------- */
 function totals(){
   const c = S.config; let total=0, pagas=0;
@@ -436,7 +467,7 @@ function render(){
   $("s-cotas").textContent = `${t.pagas}/${t.total}`;
   $("s-money").textContent = BRL.format(t.arrecadado);
   $("s-games").textContent = S.jogos.length || t.possiveis;
-  $("s-games-l").textContent = S.jogos.length ? plural(S.jogos.length,"jogo registrado","jogos registrados") : `${plural(t.possiveis,"jogo","jogos")} de 9 números dá para fazer`;
+  $("s-games-l").textContent = S.jogos.length ? plural(S.jogos.length,"jogo registrado","jogos registrados") : `${plural(t.possiveis,"jogo","jogos")} dá para fazer`;
   $("m-price").textContent = c.valorCota ? `${BRL.format(c.valorCota)} por cota` : "valor da cota a definir";
 
   renderMine(c); renderPeople(c,t); renderGames(c,t); renderPhotos(); renderResult(c,t);
@@ -459,6 +490,10 @@ function renderMine(c){
   $("m-in-chip").replaceChildren(el("span",{class:"chip "+(mine.pago?"ok":"wait")}, mine.pago?"Pago":"Falta pagar"));
   $("m-pay").hidden = mine.pago || !c.pix;
   $("m-pix").textContent = c.pix; $("m-pixname").textContent = c.pixNome ? "· " + c.pixNome : "";
+  const cod = pixCodigo(mine.qtd, mine.id);
+  $("m-code-wrap").hidden = !cod;
+  if (cod && $("m-code").value !== cod){ $("m-code").value = cod; }
+  $("m-code-val").textContent = c.valorCota ? BRL.format(mine.qtd*c.valorCota) : "";
   $("m-in-qtd").textContent = mine.qtd;
   $("m-edit").hidden = mine.pago || !c.inscricoesAbertas;
 }
@@ -495,7 +530,8 @@ function renderPeople(c,t){
 }
 function cobrarLink(r){
   const c = S.config, total = c.valorCota ? BRL.format(r.qtd*c.valorCota) : "";
-  const txt = `Oi, ${r.nome.split(" ")[0]}! Lembrete do ${c.titulo}: falta pagar ${r.qtd} ${plural(r.qtd,"cota","cotas")}` + (total?` (${total})`:"") + (c.pix?`. Pix: ${c.pix}`:"") + (c.prazo?`, ${c.prazo}`:"") + ".";
+  const cod = pixCodigo(r.qtd, r.id);
+  const txt = `Oi, ${r.nome.split(" ")[0]}! Lembrete do ${c.titulo}: falta pagar ${r.qtd} ${plural(r.qtd,"cota","cotas")}` + (total?` (${total})`:"") + (c.pix?`. Pix: ${c.pix}`:"") + (c.prazo?`, ${c.prazo}`:"") + "." + (cod?`\n\nPix copia e cola:\n${cod}`:"");
   return `https://wa.me/55${r.telefone}?text=${encodeURIComponent(txt)}`;
 }
 // botões de quem organiza sobre um cadastro: senha nova e organização
@@ -531,18 +567,25 @@ function renderGames(c,t){
   const res = c.resultado.length===6 ? c.resultado : null;
   $("g-empty").hidden = S.jogos.length>0;
   $("g-tools").hidden = !S.org;
-  $("g-sum").textContent = S.jogos.length ? `${BRL.format(S.jogos.length*t.jogoP)} em jogos · ${BRL.format(t.arrecadado)} arrecadado` : (t.arrecadado ? `dá para ${t.possiveis} ${plural(t.possiveis,"jogo","jogos")}, sobra ${BRL.format(t.sobra)}` : "");
-  $("g-list").replaceChildren(...S.jogos.map((g,i) => {
+  const gasto = S.jogos.reduce((s,g)=>s+(+g.valor||0),0);
+  const nBol = new Set(S.jogos.map(g=>g.bolao).filter(Boolean)).size;
+  $("g-sum").textContent = S.jogos.length ? `${nBol?nBol+" "+plural(nBol,"bolão","bolões")+" · ":""}${BRL.format(gasto||S.jogos.length*t.jogoP)} em jogos · ${BRL.format(t.arrecadado)} arrecadado` : (t.arrecadado ? `dá para ${t.possiveis} ${plural(t.possiveis,"jogo","jogos")}, sobra ${BRL.format(t.sobra)}` : "");
+  // jogos do mesmo bolão da lotérica ficam juntos, com um título
+  const grupos = [];
+  S.jogos.forEach((g,i) => { const k=g.bolao||""; let gr=grupos.find(x=>x.k===k); if(!gr){ gr={k,itens:[],valor:0}; grupos.push(gr); } gr.itens.push([g,i]); gr.valor+=+g.valor||0; });
+  $("g-list").replaceChildren(...grupos.flatMap(gr => [
+    gr.k ? el("div",{class:"bolao-head"}, el("span",{}, gr.k), el("small",{class:"num"}, gr.itens.length+" "+plural(gr.itens.length,"jogo","jogos") + (gr.valor?" · "+BRL.format(gr.valor):""))) : null,
+    ...gr.itens.map(([g,i]) => {
     const hits = res ? hitsOf(g.numeros,res) : null, p = hits!=null ? prizeName(hits) : null;
     return el("div",{class:"game"},
-      el("div",{class:"game-head"}, el("span",{}, `Jogo ${i+1}`),
+      el("div",{class:"game-head"}, el("span",{}, `Jogo ${i+1} · ${g.numeros.length} números`),
         el("span",{class:"row",style:"gap:6px"},
           hits!=null ? el("span",{class:"chip "+(p?"gold":"wait")}, `${hits} ${plural(hits,"acerto","acertos")}` + (p?` · ${p}`:"")) : null,
-          S.org ? el("button",{class:"ghost",onclick:()=>openPicker({need:9,title:`Editar jogo ${i+1}`,initial:g.numeros,
+          S.org ? el("button",{class:"ghost",onclick:()=>openPicker({min:6,need:20,title:`Editar jogo ${i+1}`,initial:g.numeros,
             onSave:nums=>act(()=>api("POST","org/jogo",{id:g.id,numeros:nums}),"Jogo salvo."),
             onDelete:()=>act(()=>api("DELETE","org/jogo/"+g.id),"Jogo apagado.")})},"Editar") : null)),
       el("div",{class:"balls"}, ...g.numeros.map(n => el("span",{class:"ball"+(res&&res.includes(n)?" hit":"")}, pad(n)))));
-  }));
+  })]).filter(Boolean));
 }
 function renderPhotos(){
   $("g-receipts").replaceChildren(...S.fotos.map(id => {
@@ -569,7 +612,7 @@ function fillOrgForm(){
   const c = S.config;
   const f = (id,v) => { const e=$(id); if (document.activeElement===e || e.dataset.dirty) return; e.type==="checkbox" ? e.checked=!!v : e.value = v ?? ""; };
   f("o-titulo",c.titulo); f("o-data",c.dataSorteio); f("o-cota",c.valorCota||""); f("o-jogo",c.valorJogo);
-  f("o-pix",c.pix); f("o-pixnome",c.pixNome); f("o-prazo",c.prazo); f("o-premio",c.premio||""); f("o-abertas",c.inscricoesAbertas);
+  f("o-pix",c.pix); f("o-pixnome",c.pixNome); f("o-pixcidade",c.pixCidade); f("o-prazo",c.prazo); f("o-premio",c.premio||""); f("o-abertas",c.inscricoesAbertas);
 }
 $("o-form").addEventListener("input", e => { if (e.target.id) e.target.dataset.dirty = "1"; });
 $("o-form").addEventListener("submit", e => {
@@ -577,7 +620,7 @@ $("o-form").addEventListener("submit", e => {
   const num = id => { const v = parseFloat(String($(id).value).replace(",",".")); return isFinite(v) && v>=0 ? v : 0; };
   act(async () => {
     await api("POST","org/config",{titulo:$("o-titulo").value, dataSorteio:$("o-data").value, valorCota:num("o-cota"), valorJogo:num("o-jogo"),
-      pix:$("o-pix").value, pixNome:$("o-pixnome").value, prazo:$("o-prazo").value, premio:num("o-premio"), inscricoesAbertas:$("o-abertas").checked});
+      pix:$("o-pix").value, pixNome:$("o-pixnome").value, pixCidade:$("o-pixcidade").value, prazo:$("o-prazo").value, premio:num("o-premio"), inscricoesAbertas:$("o-abertas").checked});
     $("o-form").querySelectorAll("[data-dirty]").forEach(x=>delete x.dataset.dirty);
   }, "Salvo.");
 });
@@ -592,24 +635,24 @@ $("o-share").onclick = () => {
 };
 
 /* ---------- seletor de números ---------- */
-const PK = {need:9,sel:new Set(),onSave:null,onDelete:null,last:null};
+const PK = {need:9,min:9,sel:new Set(),onSave:null,onDelete:null,last:null};
 const grid = $("pk-grid");
 for (let n=1;n<=60;n++) grid.append(el("button",{type:"button","data-n":n,"aria-pressed":"false",onclick:()=>{ PK.sel.has(n)?PK.sel.delete(n):PK.sel.size<PK.need&&PK.sel.add(n); pkPaint(); }}, pad(n)));
 function pkPaint(){
   grid.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", PK.sel.has(+b.dataset.n)));
-  $("pk-count").textContent = `${PK.sel.size} de ${PK.need}`;
-  $("pk-save").disabled = PK.sel.size !== PK.need;
+  $("pk-count").textContent = PK.min===PK.need ? `${PK.sel.size} de ${PK.need}` : `${PK.sel.size} ${PK.sel.size===1?"número":"números"} (de ${PK.min} a ${PK.need})`;
+  $("pk-save").disabled = PK.sel.size < PK.min || PK.sel.size > PK.need;
 }
 function openPicker(o){
-  PK.need=o.need; PK.sel=new Set(o.initial||[]); PK.onSave=o.onSave; PK.onDelete=o.onDelete||null; PK.last=document.activeElement;
+  PK.need=o.need; PK.min=o.min||o.need; PK.sel=new Set(o.initial||[]); PK.onSave=o.onSave; PK.onDelete=o.onDelete||null; PK.last=document.activeElement;
   $("pk-title").textContent = o.title; $("pk-del").hidden = !PK.onDelete; $("pk-del").textContent = o.deleteLabel || "Apagar este jogo";
-  $("pk-rand").hidden = o.need !== 9;
+  $("pk-rand").hidden = PK.min === PK.need;
   pkPaint(); $("pk").hidden=false; grid.querySelector("button").focus();
 }
 function closeOverlay(id){ $(id).hidden=true; if (id==="pk" && PK.last && PK.last.focus) PK.last.focus(); }
 $("pk-cancel").onclick = () => closeOverlay("pk");
 $("pk-clear").onclick = () => { PK.sel.clear(); pkPaint(); };
-$("pk-rand").onclick = () => { const a=new Uint32Array(1); while (PK.sel.size<PK.need){ crypto.getRandomValues(a); PK.sel.add(1 + a[0]%60); } pkPaint(); };
+$("pk-rand").onclick = () => { const a=new Uint32Array(1), alvo=Math.max(PK.sel.size, PK.min===PK.need?PK.need:9); while (PK.sel.size<alvo){ crypto.getRandomValues(a); PK.sel.add(1 + a[0]%60); } pkPaint(); };
 $("pk-save").onclick = () => { const nums=[...PK.sel].sort((a,b)=>a-b); closeOverlay("pk"); PK.onSave && PK.onSave(nums); };
 $("pk-del").onclick = () => { closeOverlay("pk"); PK.onDelete && PK.onDelete(); };
 for (const id of ["pk","viewer"]) $(id).addEventListener("click", e => { if (e.target.id===id || id==="viewer") closeOverlay(id); });
@@ -648,6 +691,11 @@ $("m-leave").onclick = () => {
   S.armed=null; $("m-leave").textContent="Sair do bolão";
   act(()=>api("DELETE","cota"), "Você saiu do bolão.");
 };
+$("m-copy-code").onclick = async () => {
+  const v = $("m-code").value;
+  try { await navigator.clipboard.writeText(v); toast("Código Pix copiado. Cole no app do banco."); }
+  catch { $("m-code").focus(); $("m-code").select(); toast("Código selecionado. Copie com o menu do celular."); }
+};
 $("m-copy").onclick = async () => {
   try { await navigator.clipboard.writeText(S.config.pix); toast("Chave Pix copiada."); }
   catch { const r=document.createRange(); r.selectNodeContents($("m-pix")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast("Chave selecionada. Copie com o menu do celular."); }
@@ -661,7 +709,7 @@ $("p-add").addEventListener("submit", e => {
   const nome = $("p-add-name").value.trim(); if (!nome){ $("p-add-name").focus(); return; }
   act(async () => { await api("POST","org/cota",{nome, qtd:S.addQtd}); $("p-add-name").value=""; S.addQtd=1; }, nome+" entrou no bolão.");
 });
-$("g-add").onclick = () => openPicker({need:9,title:`Registrar jogo ${S.jogos.length+1}`,initial:[],onSave:nums=>act(()=>api("POST","org/jogo",{numeros:nums}),"Jogo salvo.")});
+$("g-add").onclick = () => openPicker({min:6,need:20,title:`Registrar jogo ${S.jogos.length+1}`,initial:[],onSave:nums=>act(()=>api("POST","org/jogo",{numeros:nums}),"Jogo salvo.")});
 $("logout").onclick = async () => {
   try { await api("POST","sair"); } catch {}
   S.token=null; S.org=false; S.eu=null; ls.set(K.token,null); $("login-senha").value="";
